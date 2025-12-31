@@ -1,0 +1,43 @@
+version: '3.8'
+
+services:
+  orea-bot:
+    build: .
+    container_name: orea-bot-premium
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=production
+      - PORT=3000
+      - OREA_BOT_NAME=OREA-Bot
+      - OREA_AUTHOR=OREA_85
+      - OREA_OWNER=085891389246
+      - OREA_BCA=6370506149
+    volumes:
+      - ./sessions:/app/sessions
+      - ./database:/app/database
+      - ./logs:/app/logs
+      - ./media:/app/media
+      - ./qrcode:/app/qrcode
+      - ./backups:/app/backups
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3000/"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+  # Optional: Nginx reverse proxy
+  nginx:
+    image: nginx:alpine
+    container_name: orea-bot-nginx
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf
+      - ./ssl:/etc/nginx/ssl
+    depends_on:
+      - orea-bot
+    restart: unless-stopped

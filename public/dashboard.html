@@ -1,0 +1,854 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OREA-Bot Premium Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: .5; }
+        }
+        .animate-pulse-slow {
+            animation: pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+        }
+        .gradient-bg {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        .glass-effect {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        .premium-gradient {
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+        }
+        .mining-gradient {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+        }
+    </style>
+</head>
+<body class="bg-gray-900 text-white min-h-screen">
+    <div class="gradient-bg min-h-screen">
+        <!-- Header -->
+        <header class="glass-effect shadow-lg">
+            <div class="container mx-auto px-4 py-4">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center space-x-4">
+                        <i class="fas fa-robot text-3xl text-green-400"></i>
+                        <div>
+                            <h1 class="text-2xl font-bold">OREA-Bot Premium Dashboard</h1>
+                            <p class="text-sm opacity-75">Author: OREA_85 | Owner: 085891389246</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center space-x-4">
+                        <span id="user-status" class="px-3 py-1 rounded-full text-sm font-medium bg-yellow-500">
+                            <i class="fas fa-user text-xs mr-2"></i>FREE
+                        </span>
+                        <span id="connection-status" class="px-3 py-1 rounded-full text-sm font-medium bg-red-500">
+                            <i class="fas fa-circle text-xs mr-2"></i>Offline
+                        </span>
+                        <button onclick="refreshData()" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 rounded-lg transition">
+                            <i class="fas fa-sync-alt mr-2"></i>Refresh
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Navigation Tabs -->
+        <div class="container mx-auto px-4 py-6">
+            <div class="flex space-x-4 mb-6 overflow-x-auto">
+                <button onclick="showTab('overview')" class="tab-btn px-6 py-3 bg-blue-600 hover:bg-blue-700 rounded-lg transition whitespace-nowrap" data-tab="overview">
+                    <i class="fas fa-chart-line mr-2"></i>Overview
+                </button>
+                <button onclick="showTab('mining')" class="tab-btn px-6 py-3 bg-gray-700 hover:bg-gray-600 rounded-lg transition whitespace-nowrap" data-tab="mining">
+                    <i class="fas fa-coins mr-2"></i>Mining
+                </button>
+                <button onclick="showTab('premium')" class="tab-btn px-6 py-3 bg-gray-700 hover:bg-gray-600 rounded-lg transition whitespace-nowrap" data-tab="premium">
+                    <i class="fas fa-crown mr-2"></i>Premium
+                </button>
+                <button onclick="showTab('tools')" class="tab-btn px-6 py-3 bg-gray-700 hover:bg-gray-600 rounded-lg transition whitespace-nowrap" data-tab="tools">
+                    <i class="fas fa-tools mr-2"></i>Tools
+                </button>
+                <button onclick="showTab('logs')" class="tab-btn px-6 py-3 bg-gray-700 hover:bg-gray-600 rounded-lg transition whitespace-nowrap" data-tab="logs">
+                    <i class="fas fa-terminal mr-2"></i>Logs
+                </button>
+            </div>
+        </div>
+
+        <!-- Main Content -->
+        <main class="container mx-auto px-4 pb-8">
+            <!-- Overview Tab -->
+            <div id="overview-tab" class="tab-content">
+                <!-- Status Cards -->
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+                    <div class="glass-effect rounded-xl p-6">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-sm opacity-75">Bot Status</p>
+                                <p id="bot-status" class="text-2xl font-bold">Offline</p>
+                            </div>
+                            <i class="fas fa-robot text-3xl text-green-400"></i>
+                        </div>
+                    </div>
+                    
+                    <div class="glass-effect rounded-xl p-6">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-sm opacity-75">Active Miners</p>
+                                <p id="active-miners" class="text-2xl font-bold">0</p>
+                            </div>
+                            <i class="fas fa-coins text-3xl text-yellow-400"></i>
+                        </div>
+                    </div>
+                    
+                    <div class="glass-effect rounded-xl p-6">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-sm opacity-75">Premium Users</p>
+                                <p id="premium-users" class="text-2xl font-bold">0</p>
+                            </div>
+                            <i class="fas fa-crown text-3xl text-purple-400"></i>
+                        </div>
+                    </div>
+                    
+                    <div class="glass-effect rounded-xl p-6">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <p class="text-sm opacity-75">Revenue</p>
+                                <p id="revenue" class="text-2xl font-bold">Rp 0</p>
+                            </div>
+                            <i class="fas fa-money-bill-wave text-3xl text-green-400"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Charts -->
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
+                    <div class="glass-effect rounded-xl p-6">
+                        <h2 class="text-xl font-bold mb-4">
+                            <i class="fas fa-chart-line mr-2"></i>Mining Performance
+                        </h2>
+                        <canvas id="miningChart" width="400" height="200"></canvas>
+                    </div>
+                    
+                    <div class="glass-effect rounded-xl p-6">
+                        <h2 class="text-xl font-bold mb-4">
+                            <i class="fas fa-chart-pie mr-2"></i>Premium Plans
+                        </h2>
+                        <canvas id="premiumChart" width="400" height="200"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Mining Tab -->
+            <div id="mining-tab" class="tab-content hidden">
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                    <!-- Mining Control -->
+                    <div class="glass-effect rounded-xl p-6">
+                        <h2 class="text-xl font-bold mb-4">
+                            <i class="fas fa-cogs mr-2"></i>Mining Control
+                        </h2>
+                        <form id="mining-form" class="space-y-4">
+                            <div>
+                                <label class="block text-sm font-medium mb-2">Coin</label>
+                                <select id="coin-select" class="w-full px-4 py-2 bg-gray-800 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                                    <option value="bitcoin">Bitcoin (BTC)</option>
+                                    <option value="ethereum">Ethereum (ETH)</option>
+                                    <option value="monero">Monero (XMR)</option>
+                                    <option value="dogecoin">Dogecoin (DOGE)</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium mb-2">Device Type</label>
+                                <select id="device-select" class="w-full px-4 py-2 bg-gray-800 rounded-lg focus:ring-2 focus:ring-blue-500 focus:outline-none">
+                                    <option value="mobile">Mobile (0.1x)</option>
+                                    <option value="desktop">Desktop (1x)</option>
+                                    <option value="server">Server (5x)</option>
+                                    <option value="asic" disabled>ASIC (50x) - Elite Only</option>
+                                </select>
+                            </div>
+                            <div class="flex space-x-4">
+                                <button type="submit" class="flex-1 px-4 py-2 mining-gradient text-white rounded-lg transition">
+                                    <i class="fas fa-play mr-2"></i>Start Mining
+                                </button>
+                                <button type="button" onclick="stopMining()" class="flex-1 px-4 py-2 bg-red-600 hover:bg-red-700 rounded-lg transition">
+                                    <i class="fas fa-stop mr-2"></i>Stop
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <!-- Mining Stats -->
+                    <div class="glass-effect rounded-xl p-6">
+                        <h2 class="text-xl font-bold mb-4">
+                            <i class="fas fa-chart-bar mr-2"></i>Mining Stats
+                        </h2>
+                        <div class="space-y-4">
+                            <div class="flex justify-between">
+                                <span>Active Miners:</span>
+                                <span id="miner-count" class="font-bold">0</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span>Total Hashrate:</span>
+                                <span id="total-hashrate" class="font-bold">0 H/s</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span>Total Mined:</span>
+                                <span id="total-mined" class="font-bold">0 BTC</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span>Pool Temperature:</span>
+                                <span id="pool-temp" class="font-bold">0°C</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span>Power Usage:</span>
+                                <span id="power-usage" class="font-bold">0W</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Active Miners -->
+                    <div class="glass-effect rounded-xl p-6">
+                        <h2 class="text-xl font-bold mb-4">
+                            <i class="fas fa-users mr-2"></i>Active Miners
+                        </h2>
+                        <div id="miners-list" class="space-y-2 max-h-64 overflow-y-auto">
+                            <p class="text-gray-400">No active miners</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Mining History -->
+                <div class="glass-effect rounded-xl p-6 mt-8">
+                    <h2 class="text-xl font-bold mb-4">
+                        <i class="fas fa-history mr-2"></i>Mining History
+                    </h2>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-sm">
+                            <thead>
+                                <tr class="border-b border-gray-700">
+                                    <th class="text-left py-2">Time</th>
+                                    <th class="text-left py-2">User</th>
+                                    <th class="text-left py-2">Coin</th>
+                                    <th class="text-left py-2">Device</th>
+                                    <th class="text-left py-2">Amount</th>
+                                    <th class="text-left py-2">Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="mining-history">
+                                <tr>
+                                    <td colspan="6" class="text-center py-4 text-gray-400">No mining history</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Premium Tab -->
+            <div id="premium-tab" class="tab-content hidden">
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                    <!-- Premium Plans -->
+                    <div class="glass-effect rounded-xl p-6">
+                        <h2 class="text-xl font-bold mb-4">
+                            <i class="fas fa-crown mr-2"></i>Premium Plans
+                        </h2>
+                        <div id="premium-plans" class="space-y-4">
+                            <!-- Plans will be loaded here -->
+                        </div>
+                    </div>
+
+                    <!-- Subscription Management -->
+                    <div class="glass-effect rounded-xl p-6">
+                        <h2 class="text-xl font-bold mb-4">
+                            <i class="fas fa-user-cog mr-2"></i>Subscription Management
+                        </h2>
+                        <form id="subscribe-form" class="space-y-4">
+                            <div>
+                                <label class="block text-sm font-medium mb-2">User ID</label>
+                                <input type="text" id="user-id" class="w-full px-4 py-2 bg-gray-800 rounded-lg focus:ring-2 focus:ring-purple-500 focus:outline-none" placeholder="Enter user ID">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium mb-2">Select Plan</label>
+                                <select id="plan-select" class="w-full px-4 py-2 bg-gray-800 rounded-lg focus:ring-2 focus:ring-purple-500 focus:outline-none">
+                                    <option value="">Choose a plan</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium mb-2">Payment Method</label>
+                                <select id="payment-select" class="w-full px-4 py-2 bg-gray-800 rounded-lg focus:ring-2 focus:ring-purple-500 focus:outline-none">
+                                    <option value="">Choose payment</option>
+                                </select>
+                            </div>
+                            <button type="submit" class="w-full px-4 py-2 premium-gradient text-white rounded-lg transition">
+                                <i class="fas fa-credit-card mr-2"></i>Create Subscription
+                            </button>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Active Subscriptions -->
+                <div class="glass-effect rounded-xl p-6 mt-8">
+                    <h2 class="text-xl font-bold mb-4">
+                        <i class="fas fa-users mr-2"></i>Active Subscriptions
+                    </h2>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-sm">
+                            <thead>
+                                <tr class="border-b border-gray-700">
+                                    <th class="text-left py-2">User ID</th>
+                                    <th class="text-left py-2">Plan</th>
+                                    <th class="text-left py-2">Status</th>
+                                    <th class="text-left py-2">Started</th>
+                                    <th class="text-left py-2">Expires</th>
+                                    <th class="text-left py-2">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="subscriptions-table">
+                                <tr>
+                                    <td colspan="6" class="text-center py-4 text-gray-400">No active subscriptions</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tools Tab -->
+            <div id="tools-tab" class="tab-content hidden">
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                    <!-- Premium Tools -->
+                    <div class="glass-effect rounded-xl p-6">
+                        <h2 class="text-xl font-bold mb-4">
+                            <i class="fas fa-star mr-2"></i>Premium Tools
+                        </h2>
+                        <div class="space-y-4">
+                            <button onclick="useTool('elitehack')" class="w-full px-4 py-3 bg-purple-600 hover:bg-purple-700 rounded-lg transition text-left">
+                                <i class="fas fa-user-secret mr-2"></i>Elite Hack Tool
+                                <p class="text-xs opacity-75">Advanced hacking capabilities</p>
+                            </button>
+                            <button onclick="useTool('advancedspam')" class="w-full px-4 py-3 bg-red-600 hover:bg-red-700 rounded-lg transition text-left">
+                                <i class="fas fa-bomb mr-2"></i>Advanced Spam
+                                <p class="text-xs opacity-75">Unlimited spamming power</p>
+                            </button>
+                            <button onclick="useTool('unlimitedbomb')" class="w-full px-4 py-3 bg-orange-600 hover:bg-orange-700 rounded-lg transition text-left">
+                                <i class="fas fa-meteor mr-2"></i>Unlimited Bomb
+                                <p class="text-xs opacity-75">Massive bombing attacks</p>
+                            </button>
+                            <button onclick="useTool('apiaccess')" class="w-full px-4 py-3 bg-blue-600 hover:bg-blue-700 rounded-lg transition text-left">
+                                <i class="fas fa-key mr-2"></i>API Access
+                                <p class="text-xs opacity-75">Full API access keys</p>
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Regular Tools -->
+                    <div class="glass-effect rounded-xl p-6">
+                        <h2 class="text-xl font-bold mb-4">
+                            <i class="fas fa-tools mr-2"></i>Regular Tools
+                        </h2>
+                        <div class="space-y-4">
+                            <button onclick="generateCC()" class="w-full px-4 py-3 bg-gray-700 hover:bg-gray-600 rounded-lg transition text-left">
+                                <i class="fas fa-credit-card mr-2"></i>Generate Credit Card
+                                <p class="text-xs opacity-75">Generate valid CC numbers</p>
+                            </button>
+                            <button onclick="checkCC()" class="w-full px-4 py-3 bg-gray-700 hover:bg-gray-600 rounded-lg transition text-left">
+                                <i class="fas fa-check-circle mr-2"></i>Check Credit Card
+                                <p class="text-xs opacity-75">Check CC validity</p>
+                            </button>
+                            <button onclick="emailBomb()" class="w-full px-4 py-3 bg-gray-700 hover:bg-gray-600 rounded-lg transition text-left">
+                                <i class="fas fa-envelope mr-2"></i>Email Bomb
+                                <p class="text-xs opacity-75">Send email bombs</p>
+                            </button>
+                            <button onclick="smsBomb()" class="w-full px-4 py-3 bg-gray-700 hover:bg-gray-600 rounded-lg transition text-left">
+                                <i class="fas fa-sms mr-2"></i>SMS Bomb
+                                <p class="text-xs opacity-75">Send SMS bombs</p>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Logs Tab -->
+            <div id="logs-tab" class="tab-content hidden">
+                <div class="glass-effect rounded-xl p-6">
+                    <h2 class="text-xl font-bold mb-4">
+                        <i class="fas fa-terminal mr-2"></i>Activity Logs
+                    </h2>
+                    <div class="mb-4 flex space-x-4">
+                        <button onclick="filterLogs('all')" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 rounded-lg transition">All</button>
+                        <button onclick="filterLogs('mining')" class="px-4 py-2 bg-gray-700 hover:bg-gray-600 rounded-lg transition">Mining</button>
+                        <button onclick="filterLogs('premium')" class="px-4 py-2 bg-gray-700 hover:bg-gray-600 rounded-lg transition">Premium</button>
+                        <button onclick="filterLogs('tools')" class="px-4 py-2 bg-gray-700 hover:bg-gray-600 rounded-lg transition">Tools</button>
+                    </div>
+                    <div id="logs" class="bg-gray-800 rounded-lg p-4 h-96 overflow-y-auto font-mono text-sm">
+                        <div class="text-gray-400">Waiting for activity...</div>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <!-- Footer -->
+        <footer class="glass-effect mt-12 py-6">
+            <div class="container mx-auto px-4 text-center">
+                <p class="opacity-75">© 2024 OREA-Bot Premium | Author: OREA_85 | Owner: 085891389246 | BCA: 6370506149</p>
+                <p class="text-sm opacity-50 mt-2">Premium Features • Mining • No Limits</p>
+            </div>
+        </footer>
+    </div>
+
+    <script>
+        const socket = io();
+        let currentUser = null;
+        let miningChart = null;
+        let premiumChart = null;
+
+        // Socket events
+        socket.on('qr', (qr) => {
+            document.getElementById('qr-image').src = `/api/bot/qr-image?t=${Date.now()}`;
+            document.getElementById('qr-image').classList.remove('hidden');
+            document.getElementById('qr-placeholder').classList.add('hidden');
+            addLog('QR Code received', 'info');
+        });
+
+        socket.on('ready', (data) => {
+            updateStatus('Online', 'bg-green-500');
+            document.getElementById('bot-status').textContent = 'Online';
+            addLog(`Bot is ready! ${data.bot} by ${data.author}`, 'success');
+        });
+
+        // Tab management
+        function showTab(tabName) {
+            // Hide all tabs
+            document.querySelectorAll('.tab-content').forEach(tab => {
+                tab.classList.add('hidden');
+            });
+            
+            // Show selected tab
+            document.getElementById(`${tabName}-tab`).classList.remove('hidden');
+            
+            // Update tab buttons
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('bg-blue-600');
+                btn.classList.add('bg-gray-700');
+            });
+            
+            document.querySelector(`[data-tab="${tabName}"]`).classList.remove('bg-gray-700');
+            document.querySelector(`[data-tab="${tabName}"]`).classList.add('bg-blue-600');
+            
+            // Load tab-specific data
+            if (tabName === 'mining') {
+                loadMiningData();
+            } else if (tabName === 'premium') {
+                loadPremiumData();
+            }
+        }
+
+        // Status functions
+        function updateStatus(status, className) {
+            const statusElement = document.getElementById('connection-status');
+            statusElement.className = `px-3 py-1 rounded-full text-sm font-medium ${className}`;
+            statusElement.innerHTML = `<i class="fas fa-circle text-xs mr-2"></i>${status}`;
+        }
+
+        function updateUserStatus(status, className) {
+            const statusElement = document.getElementById('user-status');
+            statusElement.className = `px-3 py-1 rounded-full text-sm font-medium ${className}`;
+            statusElement.innerHTML = `<i class="fas fa-user text-xs mr-2"></i>${status}`;
+        }
+
+        // Logging
+        function addLog(message, type = 'info') {
+            const logs = document.getElementById('logs');
+            const timestamp = new Date().toLocaleTimeString();
+            const colors = {
+                info: 'text-blue-400',
+                success: 'text-green-400',
+                warning: 'text-yellow-400',
+                error: 'text-red-400'
+            };
+            
+            logs.innerHTML += `<div class="${colors[type] || 'text-gray-400'}">[${timestamp}] ${message}</div>`;
+            logs.scrollTop = logs.scrollHeight;
+        }
+
+        // Data loading functions
+        async function loadMiningData() {
+            try {
+                const response = await fetch('/api/premium/mining/stats');
+                const data = await response.json();
+                
+                if (data.success) {
+                    updateMiningStats(data.poolStats);
+                    updateMinersList(data.userStats);
+                }
+            } catch (error) {
+                addLog(`Error loading mining data: ${error.message}`, 'error');
+            }
+        }
+
+        async function loadPremiumData() {
+            try {
+                const [plansResponse, paymentsResponse, subscriptionsResponse] = await Promise.all([
+                    fetch('/api/premium/plans'),
+                    fetch('/api/premium/payments'),
+                    fetch('/api/premium/subscriptions')
+                ]);
+                
+                const plans = await plansResponse.json();
+                const payments = await paymentsResponse.json();
+                const subscriptions = await subscriptionsResponse.json();
+                
+                if (plans.success) {
+                    displayPremiumPlans(plans.plans);
+                }
+                
+                if (payments.success) {
+                    updatePaymentOptions(payments.payments);
+                }
+                
+                if (subscriptions.success) {
+                    updateSubscriptionsTable(subscriptions.subscriptions);
+                }
+            } catch (error) {
+                addLog(`Error loading premium data: ${error.message}`, 'error');
+            }
+        }
+
+        function updateMiningStats(stats) {
+            document.getElementById('active-miners').textContent = stats.activeMiners;
+            document.getElementById('miner-count').textContent = stats.activeMiners;
+            document.getElementById('total-hashrate').textContent = `${stats.totalHashrate.toFixed(8)} H/s`;
+            document.getElementById('total-mined').textContent = `${stats.totalMined.toFixed(8)} BTC`;
+            document.getElementById('pool-temp').textContent = `${stats.averageTemperature.toFixed(1)}°C`;
+            document.getElementById('power-usage').textContent = `${stats.totalPowerUsage.toFixed(0)}W`;
+        }
+
+        function updateMinersList(miners) {
+            const minersList = document.getElementById('miners-list');
+            
+            if (miners.length === 0) {
+                minersList.innerHTML = '<p class="text-gray-400">No active miners</p>';
+                return;
+            }
+            
+            minersList.innerHTML = miners.map(miner => `
+                <div class="bg-gray-800 rounded-lg p-3">
+                    <div class="flex justify-between items-center">
+                        <span class="font-medium">${miner.coin.toUpperCase()}</span>
+                        <span class="text-xs text-green-400">Active</span>
+                    </div>
+                    <div class="text-xs text-gray-400 mt-1">
+                        ${miner.currentHashrate.toFixed(8)} H/s • ${miner.temperature.toFixed(1)}°C
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function displayPremiumPlans(plans) {
+            const plansContainer = document.getElementById('premium-plans');
+            const planSelect = document.getElementById('plan-select');
+            
+            plansContainer.innerHTML = Object.entries(plans).map(([key, plan]) => `
+                <div class="bg-gray-800 rounded-lg p-4 border border-gray-700">
+                    <div class="flex justify-between items-start mb-2">
+                        <h3 class="font-bold text-lg">${plan.name}</h3>
+                        <span class="text-xl font-bold text-green-400">Rp ${plan.price.toLocaleString()}</span>
+                    </div>
+                    <p class="text-sm text-gray-400 mb-3">${plan.duration} days</p>
+                    <div class="space-y-1">
+                        ${plan.features.map(feature => `
+                            <div class="text-xs flex items-center">
+                                <i class="fas fa-check text-green-400 mr-2"></i>
+                                ${feature}
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+            `).join('');
+            
+            planSelect.innerHTML = '<option value="">Choose a plan</option>' + 
+                Object.entries(plans).map(([key, plan]) => 
+                    `<option value="${key}">${plan.name} - Rp ${plan.price.toLocaleString()}</option>`
+                ).join('');
+        }
+
+        function updatePaymentOptions(payments) {
+            const paymentSelect = document.getElementById('payment-select');
+            
+            paymentSelect.innerHTML = '<option value="">Choose payment</option>' + 
+                Object.entries(payments).map(([key, payment]) => 
+                    `<option value="${key}">${payment.name} - ${payment.account}</option>`
+                ).join('');
+        }
+
+        function updateSubscriptionsTable(subscriptions) {
+            const table = document.getElementById('subscriptions-table');
+            
+            if (subscriptions.length === 0) {
+                table.innerHTML = '<tr><td colspan="6" class="text-center py-4 text-gray-400">No active subscriptions</td></tr>';
+                return;
+            }
+            
+            table.innerHTML = subscriptions.map(sub => `
+                <tr class="border-b border-gray-800">
+                    <td class="py-2">${sub.user_id}</td>
+                    <td class="py-2">${sub.plan}</td>
+                    <td class="py-2">
+                        <span class="px-2 py-1 text-xs rounded-full ${
+                            sub.status === 'active' ? 'bg-green-600' : 'bg-yellow-600'
+                        }">
+                            ${sub.status}
+                        </span>
+                    </td>
+                    <td class="py-2">${new Date(sub.created_at).toLocaleDateString()}</td>
+                    <td class="py-2">${sub.expires_at ? new Date(sub.expires_at).toLocaleDateString() : 'N/A'}</td>
+                    <td class="py-2">
+                        <button onclick="manageSubscription('${sub.id}')" class="text-blue-400 hover:text-blue-300">
+                            <i class="fas fa-cog"></i>
+                        </button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        // Form handlers
+        document.getElementById('mining-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const coin = document.getElementById('coin-select').value;
+            const device = document.getElementById('device-select').value;
+            
+            if (!currentUser) {
+                currentUser = 'demo-user-' + Date.now();
+            }
+            
+            try {
+                const response = await fetch('/api/premium/mining/start', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        userId: currentUser,
+                        coin: coin,
+                        deviceType: device
+                    })
+                });
+                
+                const result = await response.json();
+                if (result.success) {
+                    addLog(`Mining started: ${coin} on ${device}`, 'success');
+                    loadMiningData();
+                } else {
+                    addLog(`Failed to start mining: ${result.error}`, 'error');
+                }
+            } catch (error) {
+                addLog(`Error starting mining: ${error.message}`, 'error');
+            }
+        });
+
+        document.getElementById('subscribe-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const userId = document.getElementById('user-id').value;
+            const plan = document.getElementById('plan-select').value;
+            const payment = document.getElementById('payment-select').value;
+            
+            if (!userId || !plan || !payment) {
+                addLog('Please fill all fields', 'warning');
+                return;
+            }
+            
+            try {
+                const response = await fetch('/api/premium/subscribe', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ userId, plan, paymentMethod: payment })
+                });
+                
+                const result = await response.json();
+                if (result.success) {
+                    addLog(`Subscription created: ${result.subscription.invoiceId}`, 'success');
+                    loadPremiumData();
+                } else {
+                    addLog(`Failed to create subscription: ${result.error}`, 'error');
+                }
+            } catch (error) {
+                addLog(`Error creating subscription: ${error.message}`, 'error');
+            }
+        });
+
+        // Tool functions
+        async function useTool(tool) {
+            if (!currentUser) {
+                currentUser = 'demo-user-' + Date.now();
+            }
+            
+            try {
+                const response = await fetch('/api/premium/check-access', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        userId: currentUser,
+                        feature: tool
+                    })
+                });
+                
+                const result = await response.json();
+                if (result.access.hasAccess) {
+                    addLog(`${tool} activated! Premium feature unlocked.`, 'success');
+                } else {
+                    addLog(`${tool} requires ${result.access.reason}`, 'warning');
+                }
+            } catch (error) {
+                addLog(`Error using tool: ${error.message}`, 'error');
+            }
+        }
+
+        function stopMining() {
+            addLog('Mining stopped', 'info');
+            loadMiningData();
+        }
+
+        function generateCC() {
+            addLog('Credit Card Generator activated', 'info');
+        }
+
+        function checkCC() {
+            addLog('Credit Card Checker activated', 'info');
+        }
+
+        function emailBomb() {
+            addLog('Email Bomb tool activated', 'info');
+        }
+
+        function smsBomb() {
+            addLog('SMS Bomb tool activated', 'info');
+        }
+
+        function manageSubscription(subscriptionId) {
+            addLog(`Managing subscription: ${subscriptionId}`, 'info');
+        }
+
+        function filterLogs(type) {
+            addLog(`Filtering logs: ${type}`, 'info');
+        }
+
+        // Refresh data
+        async function refreshData() {
+            try {
+                const response = await fetch('/api/bot/status');
+                const data = await response.json();
+                
+                document.getElementById('bot-status').textContent = data.status === 'ready' ? 'Online' : 'Offline';
+                updateStatus(data.status === 'ready' ? 'Online' : 'Offline', 
+                           data.status === 'ready' ? 'bg-green-500' : 'bg-red-500');
+                
+                // Load premium stats
+                const premiumResponse = await fetch('/api/premium/stats');
+                const premiumData = await premiumResponse.json();
+                
+                if (premiumData.success) {
+                    document.getElementById('premium-users').textContent = premiumData.stats.active_subscriptions || 0;
+                    document.getElementById('revenue').textContent = `Rp ${premiumData.stats.total_revenue?.toLocaleString() || 0}`;
+                }
+                
+                addLog('Data refreshed successfully', 'success');
+            } catch (error) {
+                addLog(`Error refreshing data: ${error.message}`, 'error');
+            }
+        }
+
+        // Initialize charts
+        function initCharts() {
+            // Mining Chart
+            const miningCtx = document.getElementById('miningChart').getContext('2d');
+            miningChart = new Chart(miningCtx, {
+                type: 'line',
+                data: {
+                    labels: ['00:00', '04:00', '08:00', '12:00', '16:00', '20:00'],
+                    datasets: [{
+                        label: 'Hashrate (H/s)',
+                        data: [0.0001, 0.0002, 0.00015, 0.0003, 0.00025, 0.0004],
+                        borderColor: 'rgb(75, 192, 192)',
+                        backgroundColor: 'rgba(75, 192, 192, 0.2)',
+                        tension: 0.1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: {
+                            labels: { color: 'white' }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            ticks: { color: 'white' },
+                            grid: { color: 'rgba(255, 255, 255, 0.1)' }
+                        },
+                        y: {
+                            ticks: { color: 'white' },
+                            grid: { color: 'rgba(255, 255, 255, 0.1)' }
+                        }
+                    }
+                }
+            });
+
+            // Premium Chart
+            const premiumCtx = document.getElementById('premiumChart').getContext('2d');
+            premiumChart = new Chart(premiumCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Basic', 'Pro', 'Elite', 'Lifetime'],
+                    datasets: [{
+                        data: [30, 25, 15, 5],
+                        backgroundColor: [
+                            'rgba(54, 162, 235, 0.8)',
+                            'rgba(255, 206, 86, 0.8)',
+                            'rgba(255, 99, 132, 0.8)',
+                            'rgba(153, 102, 255, 0.8)'
+                        ],
+                        borderColor: [
+                            'rgba(54, 162, 235, 1)',
+                            'rgba(255, 206, 86, 1)',
+                            'rgba(255, 99, 132, 1)',
+                            'rgba(153, 102, 255, 1)'
+                        ],
+                        borderWidth: 1
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: {
+                            labels: { color: 'white' }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Initialize on load
+        document.addEventListener('DOMContentLoaded', () => {
+            initCharts();
+            refreshData();
+            showTab('overview');
+            addLog('Premium Dashboard loaded successfully', 'success');
+        });
+
+        // Auto-refresh data
+        setInterval(() => {
+            refreshData();
+            if (document.getElementById('mining-tab').classList.contains('hidden') === false) {
+                loadMiningData();
+            }
+        }, 30000); // Refresh every 30 seconds
+    </script>
+</body>
+</html>
